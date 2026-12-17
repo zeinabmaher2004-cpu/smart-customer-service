@@ -2,21 +2,20 @@
 import streamlit as st
 import requests
 import json
+import html
 
 st.set_page_config(
     page_title="Smart Customer Service",
-    page_icon="🤖",
+    page_icon="💜",
     layout="wide"
 )
 
-# إعداد المحادثة
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 if "count" not in st.session_state:
     st.session_state.count = 0
 
-# التصميم
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
@@ -26,108 +25,184 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: linear-gradient(135deg,#f8f5ff,#eee9ff);
-    color: #282052;
+    background: #f8f5ff;
+    color: #292044;
 }
 
 .block-container {
-    max-width: 1100px;
-    padding: 1.5rem 1rem 2rem;
+    max-width: 950px;
+    padding: 1.2rem 1rem 7rem;
 }
 
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg,#302568,#40317e);
+    background: #eee7ff;
+    border-right: 1px solid #ded2ff;
 }
 
 section[data-testid="stSidebar"] * {
-    color: white !important;
+    color: #38266f !important;
 }
 
 .hero {
-    background: linear-gradient(110deg,#e8ddff,#f8f4ff,#e5eaff);
-    border: 1px solid #d7c8ff;
-    border-radius: 26px;
-    padding: 25px;
-    margin-bottom: 22px;
+    background: linear-gradient(120deg,#e5d6ff,#f7edff,#e5eaff);
+    border: 1px solid #d9c5ff;
+    border-radius: 25px;
+    padding: 25px 15px;
     text-align: center;
-    box-shadow: 0 5px 18px #6d50a51a;
+    margin-bottom: 18px;
+    box-shadow: 0 5px 18px #6040a51a;
+}
+
+.hero .robot {
+    font-size: 55px;
 }
 
 .hero h1 {
-    color: #302568;
-    font-size: 30px;
+    color: #39216e;
+    font-size: 28px;
     font-weight: 800;
 }
 
 .hero p {
-    color: #5b4a91;
-    font-size: 17px;
+    color: #68528f;
+    font-size: 16px;
 }
 
 .status {
     background: white;
-    border: 1px solid #e5dcff;
+    border: 1px solid #e5dcfa;
+    border-radius: 16px;
+    padding: 13px;
+    margin: 12px 0;
+    color: #19834b;
+    font-weight: 700;
+}
+
+.user-bubble {
+    background: #e7dcff;
+    border: 1px solid #d4c2ff;
+    color: #302052;
+    border-radius: 22px 22px 5px 22px;
+    padding: 17px;
+    margin: 12px 0 20px auto;
+    max-width: 88%;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.assistant-card {
+    background: white;
+    border: 1px solid #e3d8ff;
+    border-radius: 22px;
+    padding: 18px;
+    margin: 12px 0 20px;
+    box-shadow: 0 5px 18px #5b3d9410;
+    color: #292044;
+}
+
+.card-heading {
+    background: #f0e9ff;
+    color: #5733a7;
     border-radius: 15px;
-    padding: 14px;
-    color: #268b59;
+    padding: 13px;
+    font-size: 19px;
+    font-weight: 800;
     margin-bottom: 15px;
 }
 
-.stChatMessage {
-    background: white;
-    border: 1px solid #e4dcff;
-    border-radius: 20px;
+.result-row {
+    background: #faf8ff;
+    border: 1px solid #eee8fa;
+    border-radius: 13px;
     padding: 12px;
-    box-shadow: 0 4px 12px #48307812;
-    margin-bottom: 12px;
+    margin: 9px 0;
+    color: #30234e;
+    line-height: 1.8;
+}
+
+.reply-box {
+    background: #f0e9ff;
+    border: 1px solid #dfd0ff;
+    border-radius: 16px;
+    padding: 15px;
+    color: #302052;
+    line-height: 2;
+    margin-top: 10px;
+}
+
+.stButton button {
+    background: linear-gradient(100deg,#8b54e9,#6338c5);
+    color: white;
+    border: 0;
+    border-radius: 14px;
+    font-weight: 700;
+    min-height: 43px;
 }
 
 [data-testid="stChatInput"] {
     background: white;
-    border: 1px solid #d8caff;
+    border: 1px solid #d9c8ff;
     border-radius: 18px;
 }
 
-.stButton button {
-    background: linear-gradient(100deg,#7951df,#5935c0);
-    color: white;
-    border: none;
-    border-radius: 13px;
-    font-weight: bold;
-    min-height: 43px;
+[data-testid="stChatInput"] textarea {
+    color: #302052 !important;
 }
 
-.result-card {
-    background: #f8f5ff;
-    border: 1px solid #e0d5ff;
-    border-radius: 16px;
-    padding: 15px;
-    margin: 10px 0;
+label, .stSelectbox label {
+    color: #493574 !important;
+    font-weight: 700;
 }
 
-.result-title {
-    color: #5b3db0;
-    font-weight: bold;
-    font-size: 17px;
-}
-
-.footer-note {
-    color: #75689c;
+.footer {
     text-align: center;
+    color: #8979a9;
     font-size: 13px;
-    padding: 15px;
+    padding: 18px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# القائمة الجانبية
+
+def safe(value):
+    return html.escape(str(value or ""))
+
+
+def show_user_message(content):
+    st.markdown(
+        f'<div class="user-bubble">👤 {safe(content)}</div>',
+        unsafe_allow_html=True
+    )
+
+
+def show_analysis(data):
+    category = safe(data.get("category", "غير محدد"))
+    summary = safe(data.get("summary", "غير متوفر"))
+    priority = safe(data.get("priority", "غير محددة"))
+    reply = safe(data.get("reply", "غير متوفر"))
+
+    st.markdown(f"""
+    <div class="assistant-card">
+        <div class="card-heading">🤖 💜 تم تحليل رسالتك بنجاح</div>
+        <div class="result-row">🏷️ <b>تصنيف الرسالة:</b><br>{category}</div>
+        <div class="result-row">📝 <b>ملخص المشكلة:</b><br>{summary}</div>
+        <div class="result-row">⚠️ <b>درجة الأولوية:</b><br>{priority}</div>
+        <div class="reply-box">
+            💬 <b>الرد المقترح للعميل:</b><br><br>
+            {reply}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption("📋 يمكنك نسخ الرد من المربع التالي:")
+    st.code(data.get("reply", ""), language=None)
+
+
 with st.sidebar:
     st.markdown("<div style='text-align:center;font-size:65px'>🤖</div>",
                 unsafe_allow_html=True)
-    st.markdown("<h2 style='text-align:center'>Smart Support</h2>",
-                unsafe_allow_html=True)
-    st.markdown("<p style='text-align:center'>مركز خدمة العملاء الذكي</p>",
-                unsafe_allow_html=True)
+    st.markdown("## Smart Support")
+    st.caption("مركز خدمة العملاء الذكي")
     st.divider()
 
     page = st.radio(
@@ -141,37 +216,25 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
-    st.markdown("""
-    <div style="text-align:center;padding-top:30px">
-    <div style="font-size:45px">🎧</div>
-    <p>خدمة أفضل تبدأ من فهم العميل 💜</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("### 💜")
+    st.caption("خدمة أفضل تبدأ من فهم العميل")
 
-# صفحة المحادثة
+
 if page == "💬 المحادثة":
 
     st.markdown("""
     <div class="hero">
-        <div style="font-size:55px">🤖 💜</div>
+        <div class="robot">🤖 💜</div>
         <h1>Smart Customer Service</h1>
         <h3 style="color:#59449b">مركز خدمة العملاء الذكي</h3>
         <p>معاً نقدم أفضل خدمة لعملائنا</p>
     </div>
     """, unsafe_allow_html=True)
 
-    top1, top2 = st.columns([3, 1])
-
-    with top1:
-        st.markdown(
-            '<div class="status">🟢 المساعد الذكي متاح الآن</div>',
-            unsafe_allow_html=True
-        )
-
-    with top2:
-        if st.button("🗑️ مسح المحادثة", use_container_width=True):
-            st.session_state.messages = []
-            st.rerun()
+    st.markdown(
+        '<div class="status">🟢 المساعد الذكي متاح الآن</div>',
+        unsafe_allow_html=True
+    )
 
     field = st.selectbox(
         "🏬 مجال العمل",
@@ -184,16 +247,14 @@ if page == "💬 المحادثة":
         ["احترافي ورسمي", "ودود ولطيف", "مختصر ومباشر"]
     )
 
-    # عرض المحادثة السابقة
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            if msg.get("type") == "analysis":
-                st.markdown("**🤖 نتيجة تحليل الرسالة**")
-                st.markdown(msg["content"])
-            else:
-                st.write(msg["content"])
+    st.markdown("### 💬 المحادثة")
 
-    # رسالة العميل
+    for msg in st.session_state.messages:
+        if msg["role"] == "user":
+            show_user_message(msg["content"])
+        else:
+            show_analysis(msg["data"])
+
     user_message = st.chat_input("اكتب رسالة العميل هنا...")
 
     if user_message:
@@ -202,111 +263,72 @@ if page == "💬 المحادثة":
             "content": user_message
         })
 
-        with st.chat_message("user"):
-            st.write(user_message)
+        with st.spinner("🤖 المساعد يحلل الرسالة ويجهز الرد..."):
+            try:
+                api_key = st.secrets["GEMINI_API_KEY"]
 
-        with st.chat_message("assistant"):
-            with st.spinner("🤖 المساعد يحلل الرسالة ويجهز الرد..."):
-
-                try:
-                    api_key = st.secrets["GEMINI_API_KEY"]
-
-                    prompt = f"""
+                prompt = f"""
 أنت مساعد متخصص في خدمة العملاء.
-
 حلل رسالة العميل التالية:
 {user_message}
 
 مجال العمل: {field}
 أسلوب الرد: {tone}
 
-أعد النتيجة باللغة العربية بصيغة JSON صحيحة فقط،
-دون استخدام علامات Markdown.
-
-استخدم المفاتيح التالية:
-category: نوع الرسالة (استفسار أو شكوى أو طلب مساعدة)
+أعد JSON صحيحاً باللغة العربية فقط بهذه المفاتيح:
+category: تصنيف الرسالة (استفسار أو شكوى أو طلب مساعدة)
 summary: ملخص المشكلة
 priority: درجة الأولوية (عالية أو متوسطة أو منخفضة)
-reply: رد احترافي ومناسب للعميل
+reply: رد احترافي ومناسب للعميل.
 
-اجعل الرد ودوداً وواضحاً ومهنياً.
+لا تضف أي كلام خارج JSON.
 """
 
-                    url = (
-                        "https://generativelanguage.googleapis.com/"
-                        "v1beta/models/gemini-3.5-flash-lite:generateContent"
-                    )
+                url = (
+                    "https://generativelanguage.googleapis.com/"
+                    "v1beta/models/gemini-3.5-flash-lite:generateContent"
+                )
 
-                    response = requests.post(
-                        url,
-                        headers={"x-goog-api-key": api_key},
-                        json={
-                            "contents": [{
-                                "parts": [{"text": prompt}]
-                            }]
-                        },
-                        timeout=60
-                    )
+                response = requests.post(
+                    url,
+                    headers={"x-goog-api-key": api_key},
+                    json={
+                        "contents": [{
+                            "parts": [{"text": prompt}]
+                        }],
+                        "generationConfig": {
+                            "responseMimeType": "application/json"
+                        }
+                    },
+                    timeout=60
+                )
 
-                    if response.status_code != 200:
-                        st.error("تعذر الاتصال بخدمة الذكاء الاصطناعي.")
-                        st.caption(response.text[:1000])
+                if response.status_code != 200:
+                    st.error("تعذر الاتصال بخدمة الذكاء الاصطناعي.")
+                    st.caption(response.text[:1000])
 
-                    else:
-                        result = response.json()
-                        answer = result["candidates"][0]["content"]["parts"][0]["text"]
+                else:
+                    result = response.json()
+                    answer = result["candidates"][0]["content"]["parts"][0]["text"]
+                    data = json.loads(answer)
 
-                        answer = answer.replace("```json", "")
-                        answer = answer.replace("```", "").strip()
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "data": data
+                    })
 
-                        data = json.loads(answer)
+                    st.session_state.count += 1
+                    st.rerun()
 
-                        category = data.get("category", "غير محدد")
-                        summary = data.get("summary", "غير متوفر")
-                        priority = data.get("priority", "غير محددة")
-                        reply = data.get("reply", "غير متوفر")
+            except KeyError:
+                st.error("مفتاح Gemini غير موجود في Secrets.")
 
-                        st.markdown("### 💜 تم تحليل رسالتك")
+            except json.JSONDecodeError:
+                st.error("تعذر قراءة نتيجة التحليل. حاولي مرة أخرى.")
 
-                        st.markdown("**🏷️ تصنيف الرسالة**")
-                        st.info(category)
-
-                        st.markdown("**📝 ملخص المشكلة**")
-                        st.write(summary)
-
-                        st.markdown("**⚠️ درجة الأولوية**")
-                        st.warning(priority)
-
-                        st.markdown("### 💬 الرد المقترح")
-                        st.success(reply)
-
-                        st.markdown("**📋 انسخي الرد من هنا:**")
-                        st.code(reply, language=None)
-
-                        analysis_text = (
-                            f"**تصنيف الرسالة:** {category}\n\n"
-                            f"**ملخص المشكلة:** {summary}\n\n"
-                            f"**درجة الأولوية:** {priority}\n\n"
-                            f"**الرد المقترح:** {reply}"
-                        )
-
-                        st.session_state.messages.append({
-                            "role": "assistant",
-                            "content": analysis_text,
-                            "type": "analysis"
-                        })
-
-                        st.session_state.count += 1
-
-                except KeyError:
-                    st.error("مفتاح Gemini غير موجود في إعدادات Secrets.")
-
-                except json.JSONDecodeError:
-                    st.error("تعذر قراءة نتيجة التحليل. حاولي مرة أخرى.")
-
-                except Exception as e:
-                    st.error("حدث خطأ أثناء معالجة الرسالة.")
-                    st.caption(str(e))
+            except Exception as e:
+                st.error("حدث خطأ أثناء معالجة الرسالة.")
+                st.caption(str(e))
 
 elif page == "📊 الإحصائيات":
 
@@ -323,7 +345,7 @@ elif page == "ℹ️ حول التطبيق":
 
     st.markdown("""
     <div class="hero">
-        <div style="font-size:55px">🤖</div>
+        <div class="robot">🤖 💜</div>
         <h1>Smart Customer Service</h1>
         <p>مساعد ذكي لتحسين تجربة خدمة العملاء.</p>
     </div>
@@ -334,11 +356,11 @@ elif page == "ℹ️ حول التطبيق":
     - تحليل رسائل العملاء.
     - تصنيف الاستفسارات والشكاوى.
     - تحديد أولوية الرسائل.
-    - إعداد ردود احترافية.
-    - تسهيل عملية التواصل مع العملاء.
+    - إعداد ردود احترافية مناسبة.
+    - تسهيل التواصل مع العملاء.
     """)
 
 st.markdown(
-    '<div class="footer-note">Smart Customer Service • خدمة أذكى وتجربة أفضل 💜</div>',
+    '<div class="footer">Smart Customer Service • خدمة أذكى وتجربة أفضل 💜</div>',
     unsafe_allow_html=True
 )
